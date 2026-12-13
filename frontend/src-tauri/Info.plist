@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Phase 6 (voice): Tauri auto-merges an Info.plist found next to
+         tauri.conf.json (see the "infoPlist" key in the Tauri config
+         schema) into the bundled app's Info.plist. Without this entry,
+         macOS silently refuses the WKWebView's getUserMedia({audio: true})
+         call rather than prompting the user -- there is no other way to
+         get the permission dialog to appear. -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>J.A.R.V.I.S uses the microphone only while you hold push-to-talk, to turn what you say into a command.</string>
+</dict>
+</plist>

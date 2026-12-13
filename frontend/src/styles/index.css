@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Phase 7 HUD palette. Tailwind v4 CSS-first theme tokens: --color-NAME
+   auto-generates bg-hud-NAME / text-hud-NAME / border-hud-NAME utilities.
+   The plain ChatWindow keeps using Tailwind's default grays/blues,
+   untouched; these are additive, HUD-only tokens. A deep space-blue
+   rather than pure black, one committed cyan accent for active/healthy,
+   amber for needs-attention, coral for critical. */
+@theme {
+  --color-hud-bg: #070a10;
+  --color-hud-bg-2: #0b0f17;
+  --color-hud-panel: #0e141ded;
+  --color-hud-panel-2: #131b26;
+  --color-hud-border: #1c2837;
+  --color-hud-accent: #4fd8ff;
+  --color-hud-accent-dim: #2a5c6e;
+  --color-hud-good: #5fd99a;
+  --color-hud-warn: #f0a94e;
+  --color-hud-bad: #ff6b6b;
+  --color-hud-text: #e7f1f8;
+  --color-hud-text-dim: #8296ab;
+  --color-hud-text-faint: #4d5c6e;
+  --font-hud-mono: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", monospace;
+}

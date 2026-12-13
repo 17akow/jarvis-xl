@@ -1,0 +1,28 @@
+# =============================================================================
+# J.A.R.V.I.S — Frontend Dockerfile
+# =============================================================================
+# STATUS: Structural placeholder (Milestone 1). Not yet implemented/tested.
+#
+# The frontend has package.json/tsconfig/vite.config scaffolding but no
+# application source (src/main.tsx does not exist yet). A real multi-stage
+# build (node build stage → static asset serving, or Tauri packaging step)
+# will be written and verified once the frontend implementation milestone
+# produces an actual buildable app.
+#
+# Note: J.A.R.V.I.S is primarily a Tauri desktop application (see
+# TECH_STACK.md §3), not a served web app — this Dockerfile exists for
+# development/preview/CI purposes (e.g. running the Vite dev server or a
+# static preview build in a container), not as the distribution mechanism
+# for end users. Actual desktop packaging goes through Tauri's own build
+# pipeline, not Docker.
+# =============================================================================
+
+FROM node:22-slim AS placeholder
+
+# Real implementation will include, at minimum:
+#   - dependency layer caching (package.json + package-lock.json copied first)
+#   - `npm ci`
+#   - `npm run build`
+#   - a lightweight static file server (or Vite preview) serving frontend/dist
+
+CMD ["echo", "jarvis frontend image not yet implemented — see frontend milestone"]

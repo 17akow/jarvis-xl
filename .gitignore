@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Tauri (Rust build artifacts)
+frontend/src-tauri/target/
+frontend/src-tauri/gen/
+
+# Env
+.env
+.env.local
+
+# OS
+.DS_Store
+
+# Logs (including the nested security audit log, logs/audit/audit.log)
+logs/*.log
+logs/**/*.log
+
+# Tool scratch workspace (Phase 2B) — JARVIS's allowed write area
+workspace/
+
+# Durable storage (Phase 3) — the SQLite database + WAL/SHM sidecars
+data/
+
+# Editors
+.vscode/
+.idea/
+backend.log
+
+# Local-only: notes vault, audit trail, tool settings
+knowledge/
+audit.log
+backend.log
+.claude/settings.local.json

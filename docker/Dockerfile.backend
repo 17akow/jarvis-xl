@@ -1,0 +1,26 @@
+# =============================================================================
+# J.A.R.V.I.S — Backend Dockerfile
+# =============================================================================
+# STATUS: Structural placeholder (Milestone 1). Not yet implemented/tested.
+#
+# The backend has no runtime dependencies or entry point yet (main.py lands
+# in Milestone 6 — FastAPI backend skeleton). A real multi-stage build
+# (base image, dependency install, non-root user, health check, entrypoint)
+# will be written and verified in Milestone 7 (Docker Compose dev
+# environment), once there is an actual application to containerize.
+#
+# This file exists now only so the repository's structure matches
+# DIRECTORY_STRUCTURE.md / DEPLOYMENT.md §7. It intentionally does not
+# attempt a build that cannot yet succeed.
+# =============================================================================
+
+FROM python:3.11-slim AS placeholder
+
+# Real implementation (Milestone 7) will include, at minimum:
+#   - non-root user
+#   - dependency layer caching (pyproject.toml copied before source)
+#   - `pip install -e .` of the real backend package
+#   - HEALTHCHECK against /health (see API_SPECIFICATION.md §7)
+#   - CMD running the FastAPI app via uvicorn
+
+CMD ["echo", "jarvis backend image not yet implemented — see Milestone 7"]

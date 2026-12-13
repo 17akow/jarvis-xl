@@ -1,0 +1,202 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jarvis"
+version = "0.1.0"
+description = "J.A.R.V.I.S AI Operating System — modular, event-driven, multi-agent desktop AI platform."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "J.A.R.V.I.S Project" }]
+
+# Per PROJECT_RULES.md §21 (Dependency Rules), dependencies are added only when
+# a milestone actually introduces the code that needs them. Phase 2A adds
+# exactly what this phase needs: the Gemini SDK (the one provider being
+# implemented) and keyring (OS-keychain secret storage, MODEL_PROVIDER.md §17
+# "Secure API key storage" / SECURITY.md §6) — no second provider's SDK, no
+# database driver, no Qdrant client.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "google-genai>=1.0",
+    "keyring>=25.0",
+    # Phase 3: async SQLite for durable conversation + fact memory, isolated
+    # behind the Database Manager. A single small pure-Python async wrapper
+    # over stdlib sqlite3 — no server, no ORM, no migration framework
+    # (PROJECT_RULES §21). PostgreSQL/Redis remain deferred.
+    "aiosqlite>=0.20",
+    # Phase 3B: semantic (embedding-similarity) memory. Both choices were
+    # functionally verified (install + real create/upsert/query/restart,
+    # real embedding + real similarity separation) before being added — see
+    # backend/managers/vector_store.py's module docstring for the full
+    # feasibility writeup and the rejected alternatives.
+    #   - qdrant-client: Qdrant in EMBEDDED/local mode (no server, no
+    #     Docker) — DATABASE.md §14's named engine, deployed locally rather
+    #     than as a server (not a deviation: the doc names the engine, not
+    #     the topology).
+    #   - fastembed: local embedding generation (onnxruntime-based, no
+    #     torch) — no data leaves the machine (MEMORY.md §3 "Privacy
+    #     First"), no per-call provider cost or quota dependency.
+    "qdrant-client>=1.10",
+    "fastembed>=0.7",
+    # Phase 6: voice, STT half. docs/ARCHITECTURE.md §31 / TECH_STACK.md §10 /
+    # README.md all name faster-whisper. The phase brief proposed Groq Whisper
+    # instead; the owner chose faster-whisper (Task 0 decision) —
+    # functionally verified before adding, same discipline as Phase 3B: a
+    # real ~9-word clip transcribed in 0.6s on CPU with the smallest model,
+    # 100% accurate, no API key, no per-utterance network call (one-time
+    # model download only). See backend/managers/voice_manager.py.
+    #
+    # The TTS half needs no dependency of its own: Phase 10 moved the
+    # speaking voice to Charon over the Gemini Live API
+    # (backend/providers/gemini_tts.py), which uses google-genai — already
+    # here for the text and Live providers. Edge-TTS and miniaudio moved to
+    # the dev extra; see the note there.
+    "faster-whisper>=1.0",
+    # FastAPI's UploadFile (the /api/v1/voice/transcribe multipart body)
+    # requires this at runtime; not importable directly by our own code.
+    "python-multipart>=0.0.9",
+    # Phase 7.1: TTS playback moves from the frontend's <audio> element to
+    # direct system audio output from the backend process (owner decision,
+    # after comparing against Mark-L-main's TTS module — see that phase's
+    # design report). sounddevice (PortAudio) is the only way to reach the
+    # system's actual output device from Python. Phase 10 dropped the decode
+    # step it used to need alongside it: every audio path now moves raw PCM
+    # end to end, so nothing in backend/ decodes a compressed format.
+    # Isolated behind VoiceManager/live_voice, same as faster-whisper
+    # (test_voice_boundary.py).
+    "sounddevice>=0.5",
+    # Phase 9: always-on wake word ("hey jarvis"), so talking to Jarvis needs
+    # no button. openWakeWord ships an OFFICIAL pretrained `hey_jarvis` model,
+    # which is why it beat the alternatives — nothing to train, nothing to
+    # buy, and detection stays local: audio only leaves the machine AFTER the
+    # wake word fires.
+    "openwakeword>=0.6",
+    # PINNED, and the pin is load-bearing — do not relax it without re-running
+    # tests/unit/test_wake_word.py against real audio.
+    #
+    # openWakeWord's pretrained models are ONNX exports from 2023. Under
+    # onnxruntime 1.27 they run without error, produce correctly-shaped
+    # features, and score a clear "hey jarvis" at 0.0002 — i.e. they FAIL
+    # SILENTLY, with no exception and no warning, indistinguishable from a
+    # microphone problem. Measured across versions on this platform
+    # (py3.14 / macOS arm64), same audio each time:
+    #     1.24.2  0.9990    1.25.0  0.9990    1.26.0  0.9990
+    #     1.27.0  0.0002  <- breaks here
+    # Lower bound is 1.24.2 because that is the oldest release publishing a
+    # cp314 arm64 macOS wheel AND the oldest fastembed accepts (it excludes
+    # 1.24.0/1.24.1). fastembed is the other onnxruntime consumer here
+    # (Phase 3B embeddings) and was re-verified working at 1.26.0, so this
+    # range genuinely satisfies both rather than trading one for the other.
+    "onnxruntime>=1.24.2,<1.27",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6",
+    "black>=24.0",
+    "mypy>=1.10",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "httpx>=0.27",
+    # Test FIXTURES only, since Phase 10 — no backend module imports either,
+    # and test_voice_boundary.py enforces that. tests/unit/test_wake_word.py
+    # still uses them to synthesize and decode real spoken audio to detect
+    # "hey jarvis" in, which is exactly the job they are still good at:
+    # generating a known clip offline, with no key and no quota. Using the
+    # real speaking engine for that would spend the owner's rate-limited
+    # quota to produce test input.
+    "edge-tts>=6.1",
+    "miniaudio>=1.60",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend"]
+
+# ---------------------------------------------------------------------------
+# Ruff — linting. Mirrors CODING_STANDARDS.md (import order, no wildcard
+# imports, naming conventions) as far as an automated linter can enforce.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["backend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "N"]
+ignore = []
+
+[tool.ruff.lint.isort]
+known-first-party = ["backend"]
+
+# ---------------------------------------------------------------------------
+# Black — formatting.
+# ---------------------------------------------------------------------------
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+# ---------------------------------------------------------------------------
+# Mypy — static typing. CODING_STANDARDS.md §9 requires type hints on every
+# public function; strict mode enforces that this is never silently skipped.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+# Bumped 3.11 -> 3.12 in Phase 3B: numpy 2.5's bundled .pyi stubs use PEP 695
+# `type X = ...` syntax, which mypy refuses to PARSE unless python_version >=
+# 3.12 — surfaced transitively via fastembed/qdrant-client (both depend on
+# numpy), the first numpy-dependent packages this project has added. This
+# only affects which third-party STUB syntax mypy accepts while checking;
+# `requires-python = ">=3.11"` above is unchanged, and nothing in backend/
+# itself uses a 3.12-only construct. Verified: `mypy --python-version 3.12`
+# resolves the parse error with no other change.
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+warn_return_any = true
+disallow_untyped_defs = true
+exclude = ["frontend/", "tests/fixtures/"]
+
+# Phase 6: faster-whisper ships no py.typed marker / stubs. Scoped to the
+# one module that imports it (backend/managers/voice_manager.py, the sole
+# STT touch point), not a blanket ignore.
+[[tool.mypy.overrides]]
+module = "faster_whisper.*"
+ignore_missing_imports = true
+
+# Phase 7.1: same situation as faster-whisper above — sounddevice ships no
+# py.typed marker/stubs either. Scoped to the files that import it
+# (voice_manager.py, live_voice.py, voice_loop.py). miniaudio was listed
+# here until Phase 10 removed the decode step; it is a test-only dependency
+# now, and tests/ is not checked under --strict.
+[[tool.mypy.overrides]]
+module = ["sounddevice.*"]
+ignore_missing_imports = true
+
+# Phase 9: openwakeword ships no py.typed marker/stubs either. Scoped, like
+# the two above, to the single file allowed to import it
+# (backend/managers/wake_word.py — enforced by test_voice_boundary.py).
+[[tool.mypy.overrides]]
+module = "openwakeword.*"
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------------------
+# Pytest — TESTING.md defines unit/integration/e2e/performance/security
+# suites; this base config covers discovery + async support common to all.
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: fast, isolated unit tests",
+    "integration: tests that exercise real component interactions",
+    "e2e: end-to-end tests exercising the full request lifecycle",
+    "performance: performance/benchmark tests",
+    "security: security validation tests",
+]

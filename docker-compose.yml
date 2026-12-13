@@ -1,0 +1,24 @@
+# =============================================================================
+# J.A.R.V.I.S — Development Docker Compose
+# =============================================================================
+# STATUS: Structural placeholder (Milestone 1). Not yet implemented/tested.
+#
+# Per DEPLOYMENT.md §8, `docker compose up` should start the full local
+# infrastructure stack (PostgreSQL, Redis, Qdrant, n8n) with minimal
+# configuration. That implementation — real images, volumes, health checks,
+# network wiring, and verification that the stack actually comes up healthy
+# — is Milestone 7 (Docker Compose dev environment) in the Phase 1 roadmap.
+#
+# This file exists now only so the repository's root-level structure matches
+# DIRECTORY_STRUCTURE.md. Service definitions below are intentionally
+# commented out rather than filled with unverified configuration, since an
+# unverified compose file would be worse than an explicit placeholder.
+# =============================================================================
+
+version: "3.9"
+
+services: {}
+  # postgres:      # See DATABASE.md, DEPLOYMENT.md §8 — added in Milestone 7
+  # redis:         # See DATABASE.md §12, DEPLOYMENT.md §8 — added in Milestone 7
+  # qdrant:        # See DATABASE.md §14, DEPLOYMENT.md §8 — added in Milestone 7
+  # n8n:           # See WORKFLOW_ENGINE.md, DEPLOYMENT.md §8 — added in Milestone 7
